@@ -1,13 +1,22 @@
 import Fastify from 'fastify'
+import prismaPlugin from './plugins/prisma.js'
 
 const app = Fastify({
   logger: true
 })
 
+await app.register(prismaPlugin)
+
 app.get('/', async () => {
   return {
     message: 'Smart AI Sprint Planner API'
   }
+})
+
+app.get('/users', async (request, reply) => {
+  const users = await app.prisma.user.findMany()
+
+  return users
 })
 
 const start = async () => {
