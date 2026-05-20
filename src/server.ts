@@ -1,11 +1,14 @@
 import Fastify from 'fastify'
 import prismaPlugin from './plugins/prisma.js'
+import { authRoutes } from './modules/auth/route.js'
 
 const app = Fastify({
   logger: true
 })
 
 await app.register(prismaPlugin)
+
+await app.register(authRoutes, { prefix: '/auth' })
 
 app.get('/', async () => {
   return {
