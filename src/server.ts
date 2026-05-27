@@ -1,6 +1,8 @@
 import Fastify from 'fastify'
 import prismaPlugin from './plugins/prisma.js'
 import { authRoutes } from './modules/auth/route.js'
+import { authMiddleware } from './middlewares/auth.middleware.js'
+import { roleMiddleware } from './middlewares/role.middleware.js'
 
 const app = Fastify({
   logger: true
@@ -21,6 +23,37 @@ app.get('/users', async (request, reply) => {
 
   return users
 })
+
+app.get(
+  '/me',
+  {
+    preHandler: [authMiddleware]
+  },
+  async (request, reply) => {
+    const user = await app.prisma.user.findUnique({
+      where: {
+        id: request.user.userId
+      }
+    })
+
+    return user
+  }
+)
+
+app.get(
+  '/admin',
+  {
+    preHandler: [
+      authMiddleware,
+      roleMiddleware(['ADMIN'])
+    ]
+  },
+  async () => {
+    return {
+      message: 'Welcome admin'
+    }
+  }
+)
 
 const start = async () => {
   try {
