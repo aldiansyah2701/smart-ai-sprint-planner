@@ -3,14 +3,18 @@ import prismaPlugin from './plugins/prisma.js'
 import { authRoutes } from './modules/auth/route.js'
 import { authMiddleware } from './middlewares/auth.middleware.js'
 import { roleMiddleware } from './middlewares/role.middleware.js'
+import swaggerPlugin from './plugins/swagger.js'
 
 const app = Fastify({
   logger: true
 })
+await app.register(swaggerPlugin)
 
 await app.register(prismaPlugin)
 
 await app.register(authRoutes, { prefix: '/auth' })
+
+
 
 app.get('/', async () => {
   return {
@@ -27,14 +31,67 @@ app.get('/users', async (request, reply) => {
 app.get(
   '/me',
   {
-    preHandler: [authMiddleware]
+    preHandler: [authMiddleware],
+
+    schema: {
+      tags: ['User'],
+
+      security: [
+        {
+          bearerAuth: []
+        }
+      ],
+
+      response: {
+        200: {
+          type: 'object',
+
+          properties: {
+            id: { type: 'string' },
+            email: { type: 'string' },
+            role: { type: 'string' },
+            createdAt: {
+              type: 'string',
+              format: 'date-time'
+            }
+          }
+        },
+
+        401: {
+          type: 'object',
+
+          properties: {
+            message: {
+              type: 'string'
+            }
+          }
+        },
+
+        404: {
+          type: 'object',
+
+          properties: {
+            message: {
+              type: 'string'
+            }
+          }
+        }
+      }
+    }
   },
+
   async (request, reply) => {
     const user = await app.prisma.user.findUnique({
       where: {
         id: request.user.userId
       }
     })
+
+    if (!user) {
+      return reply.status(404).send({
+        message: 'User not found'
+      })
+    }
 
     return user
   }
